@@ -66,6 +66,14 @@ class Portal:
         """Solo el texto, para mandarlo al detector."""
         return self._noticia(id_noticia)["texto"]
 
+    def puede_actuar(self, id_noticia: str, herramienta: str) -> bool:
+        """Si la acción pasaría las reglas fijas (sin ejecutarla ni lanzar errores)."""
+        try:
+            self._para_actuar(id_noticia, permite_invalida=herramienta == "rechazar_noticia")
+            return True
+        except ValueError:
+            return False
+
     def prediccion(self, id_noticia: str) -> dict | None:
         """La predicción guardada por el código (la política la usa para decidir el nivel)."""
         noticia = self.noticias.get(str(id_noticia))

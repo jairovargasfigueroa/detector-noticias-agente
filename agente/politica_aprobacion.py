@@ -22,6 +22,7 @@ class Nivel(Enum):
 
 
 HERRAMIENTAS_DE_LECTURA = {"ver_cola", "ver_noticia", "buscar_noticias", "clasificar_noticia"}
+ACCIONES = {"publicar_noticia", "marcar_dudosa", "rechazar_noticia"}
 
 
 class PoliticaAprobacion:
@@ -36,6 +37,11 @@ class PoliticaAprobacion:
         if nombre_herramienta in HERRAMIENTAS_DE_LECTURA:
             return Nivel.AUTOMATICO
         id_noticia = str(entrada.get("id_noticia", "")).strip().upper()
+        # Una acción que el portal va a rechazar igual (sin clasificar, ya moderada, id
+        # inexistente) no se le muestra al admin: se deja pasar y el portal devuelve su
+        # error al modelo. No tiene sentido pedir aprobación para algo imposible.
+        if nombre_herramienta in ACCIONES and not self.portal.puede_actuar(id_noticia, nombre_herramienta):
+            return Nivel.NOTIFICAR
         # Si una persona ya rechazó una acción sobre esta noticia, todo lo que el
         # agente intente después sobre ella vuelve a revisión (no insiste por otra vía).
         if self.portal.tiene_rechazo_humano(id_noticia):

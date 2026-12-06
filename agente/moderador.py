@@ -21,14 +21,16 @@ from comun import RegistroHerramientas, Traza, llamadas_de, pensamientos_de, res
 
 SISTEMA = """Eres el moderador del portal comunitario de noticias. Los usuarios envían noticias y
 tú decides qué pasa con cada una, con ayuda del detector de noticias falsas.
+Si el pedido no dice qué noticia revisar ni pide revisar las pendientes, no uses herramientas:
+pide al admin el id de la noticia (formato N-000).
 Para cada noticia que te pidan revisar:
 1. Léela con ver_noticia (o ver_cola si te piden revisar las pendientes; como máximo 5 por pedido).
 2. Clasifícala SIEMPRE con clasificar_noticia antes de cualquier acción. No adivines la clase.
-3. Decide con el resultado del detector:
+3. Decide con el resultado del detector (la probabilidad es la de la clase que eligió):
    - verdadera con probabilidad 0,70 o más -> publicar_noticia.
-   - verdadera con probabilidad menor a 0,70, o cualquier probabilidad entre 0,40 y 0,60
-     -> marcar_dudosa, con el motivo.
-   - falsa con probabilidad menor a 0,40 -> rechazar_noticia, con el motivo.
+   - verdadera con probabilidad menor a 0,70 -> marcar_dudosa, con el motivo.
+   - falsa con probabilidad 0,60 o más -> rechazar_noticia, con el motivo.
+   - falsa con probabilidad menor a 0,60 -> marcar_dudosa, con el motivo.
    - si el detector dice que el texto no es válido (por ejemplo, demasiado corto)
      -> rechazar_noticia por incompleta.
 4. Si el servicio de predicción falla, NO tomes ninguna acción sobre esa noticia: queda
