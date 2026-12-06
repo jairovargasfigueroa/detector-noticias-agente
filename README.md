@@ -8,6 +8,24 @@ Proyecto Integrador · Primer Parcial · *Tópicos y Programación Avanzada*.
 Datos → Pipeline NLP → TF-IDF → Regresión Logística / Naive Bayes → API (FastAPI) → Frontend (React)
 ```
 
+> ## Proyecto final: agente moderador (individual)
+>
+> Este repositorio es el **proyecto final individual de Jairo Vargas**: un agente de IA que modera
+> las noticias de un portal comunitario usando el detector como herramienta (patrones Router &
+> Specialists + Human in the Loop). Todo está en [`agente/README.md`](agente/README.md).
+>
+> - **Versión base:** tag [`entrega-final`](https://github.com/jairovargasfigueroa/detector-noticias-agente/tree/entrega-final)
+>   (commit `6a5c9f1`), el proyecto grupal del primer parcial, con su historial completo
+>   (Brayan Garcia y Jairo Vargas). El repositorio original del grupo es
+>   [detector-noticias-falsas](https://github.com/jairovargasfigueroa/detector-noticias-falsas).
+> - **Lo nuevo (posterior al tag):** `agente/`, `comun/` (del docente), la pestaña Moderación del
+>   frontend y la sección `agente` de `params.yaml`. El resto del proyecto 1 no cambió.
+> - **Ejecutar:** detector en `:8000`, agente en `:8001` y frontend; ver
+>   [Cómo ejecutarlo](agente/README.md#cómo-ejecutarlo).
+> - **Informe del agente:** [`docs/informe-agente.md`](docs/informe-agente.md).
+>
+> El resto de este README describe el proyecto 1 tal como se entregó.
+
 ## Cómo está organizado este proyecto
 
 El desarrollo está **guiado por especificaciones**: todo lo que hay que construir, quién lo hace y cuándo está terminado está en [`specs/`](specs/).
