@@ -1,5 +1,21 @@
 # Reglas para agentes de IA (y para humanos)
 
+## Proyecto final individual (manda sobre el resto de este archivo)
+
+Este repositorio es la copia **individual de Jairo Vargas** (`jairovargasfigueroa`) para el proyecto
+final: un agente sobre el detector. La versión base es el tag `entrega-final` (no se reescribe).
+
+- Todo el trabajo nuevo va en `agente/`, `comun/` y la pestaña Moderación del frontend. El código del
+  proyecto 1 (`api/`, `src/`, `models/`) no se modifica: el agente usa `/predict` por HTTP.
+- No hay otro integrante: los PR los abre y los integra Jairo, con la CI en verde. Sigue sin
+  permitirse el commit directo a `main` ni reescribir historia.
+- El autor de los commits es Jairo, sin líneas de coautoría de herramientas.
+- La consigna está en el PDF del proyecto final; la referencia de estilo es
+  [kenjikv/patrones-agenticos](https://github.com/kenjikv/patrones-agenticos) (citar lo que se adapte).
+- Las tablas de integrantes, issues y specs de abajo son del proyecto 1 y se conservan como historia.
+
+---
+
 Este repositorio es el **Proyecto Integrador – Primer Parcial** de *Tópicos y Programación Avanzada*.
 El enunciado original del docente está en `docs/enunciado-proyecto-integrador.pdf`. Ante cualquier duda, **el enunciado manda**.
 

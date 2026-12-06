@@ -143,3 +143,29 @@ input[type="file"] { font: inherit; color: var(--texto); }
 .barra.apilada div.falsa { background: var(--falsa); }
 .barra.apilada div.verdadera { background: var(--verdadera); }
 .tabla.lote td.texto-corto { text-align: left; white-space: normal; min-width: 260px; }
+
+/* Pestaña Moderación (agente, proyecto final) */
+.tabla.cola td.texto-corto { text-align: left; white-space: normal; min-width: 240px; }
+.estado-noticia { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--chip); }
+.estado-noticia.publicada { background: var(--verdadera-suave); color: var(--verdadera); }
+.estado-noticia.rechazada { background: var(--falsa-suave); color: var(--falsa); }
+.estado-noticia.dudosa { background: color-mix(in srgb, #d99a1e 22%, var(--superficie)); color: #a26b00; }
+.chat { display: flex; flex-direction: column; gap: 10px; }
+.burbuja { border-radius: 10px; padding: 8px 12px; margin: 0; max-width: 90%; }
+.burbuja p { margin: 0 0 6px; white-space: pre-wrap; }
+.burbuja.admin { align-self: flex-end; background: var(--acento); color: #fff; margin-left: auto; }
+.burbuja.agente { background: var(--fondo); border: 1px solid var(--borde); }
+.turno { display: flex; flex-direction: column; gap: 6px; }
+.herramienta { font-size: 13px; margin: 6px 0 0; word-break: break-word; }
+.herramienta.con-error { color: var(--falsa); }
+.aprobacion { border: 2px solid var(--falsa); border-radius: 12px; padding: 12px 16px; margin-top: 12px; }
+.aprobacion h3 { margin: 0 0 6px; font-size: 15px; color: var(--falsa); }
+.aprobacion p { margin: 0 0 6px; }
+input.entrada {
+  flex: 1; min-width: 200px; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: inherit;
+}
+select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); }
+button.peligro { color: var(--falsa); border-color: var(--falsa); }
+pre.registro { font-size: 12px; background: var(--fondo); border-radius: 8px; padding: 8px; overflow-x: auto; white-space: pre; }
+summary { cursor: pointer; }

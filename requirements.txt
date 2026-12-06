@@ -22,6 +22,13 @@ fastapi==0.162.0
 uvicorn==0.54.0
 python-multipart==0.0.33
 
+# Agente (proyecto final): SDK de Claude, .env, traza en consola y llamadas HTTP a /predict
+anthropic>=2.14,<3
+pydantic>=2.7
+python-dotenv>=1.0
+rich>=13.7
+requests>=2.32
+
 # Tests
 pytest==9.2.0
 httpx==0.28.1

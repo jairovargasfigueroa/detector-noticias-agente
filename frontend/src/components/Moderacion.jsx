@@ -1,0 +1,231 @@
+import { useEffect, useState } from "react";
+import {
+  colaAgente, decidirAgente, estadoAgente, mensajeAgente, registrosAgente, reiniciarAgente,
+} from "../api.js";
+import { pct } from "../formato.js";
+
+// Pestaña del agente moderador (proyecto final). El admin conversa con el agente; cuando una
+// acción necesita aprobación (Human in the loop), aparece la tarjeta para aprobar, corregir o rechazar.
+
+const EJEMPLOS = [
+  "Revisa la N-031",
+  "Revisa la N-033",
+  "¿Cuántas noticias hay pendientes?",
+  "revisa la noticia",
+  "¿Quién ganó el partido de ayer?",
+];
+const ACCIONES = {
+  publicar_noticia: "Publicar",
+  marcar_dudosa: "Marcar como dudosa",
+  rechazar_noticia: "Rechazar",
+};
+// Una conversación por pestaña abierta: el agente guarda su pausa con este id.
+const CONVERSACION = `web-${Date.now().toString(36)}`;
+
+export default function Moderacion() {
+  const [cola, setCola] = useState([]);
+  const [estado, setEstado] = useState(null);
+  const [mensaje, setMensaje] = useState("");
+  const [historial, setHistorial] = useState([]);
+  const [pendiente, setPendiente] = useState(null);
+  const [registros, setRegistros] = useState(null);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState("");
+
+  async function refrescar() {
+    try {
+      const [c, e, r] = await Promise.all([colaAgente(), estadoAgente(), registrosAgente(8)]);
+      setCola(c);
+      setEstado(e);
+      setRegistros(r);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  useEffect(() => { refrescar(); }, []);
+
+  async function ejecutar(etiqueta, llamada) {
+    setCargando(true);
+    setError("");
+    try {
+      const atencion = await llamada();
+      setHistorial((h) => [...h, { admin: etiqueta, atencion }]);
+      setPendiente(atencion.estado === "en_espera" ? atencion : null);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setCargando(false);
+      refrescar();
+    }
+  }
+
+  function enviar(texto) {
+    if (!texto.trim()) return;
+    setMensaje("");
+    ejecutar(texto, () => mensajeAgente(CONVERSACION, texto));
+  }
+
+  function decidir(tipo, motivo, accion) {
+    const etiqueta = tipo === "editar" ? `Corregir: ${ACCIONES[accion]}` : tipo === "aprobar" ? "Aprobar" : "Rechazar";
+    ejecutar(`[${etiqueta}${motivo ? ` · ${motivo}` : ""}]`, () => decidirAgente(CONVERSACION, tipo, motivo, accion));
+  }
+
+  async function reiniciar() {
+    await reiniciarAgente();
+    setHistorial([]);
+    setPendiente(null);
+    refrescar();
+  }
+
+  return (
+    <>
+      <section className="tarjeta">
+        <div className="fila" style={{ marginTop: 0 }}>
+          <h2 style={{ margin: 0, marginRight: "auto" }}>Cola del portal</h2>
+          {estado && (
+            <span className="contador" style={{ marginRight: 0 }}>
+              Agente {estado.llm ? "listo" : "sin llave"} · detector {estado.detector ? "en línea" : "caído"}
+            </span>
+          )}
+          <button className="ejemplo" onClick={reiniciar}>Reiniciar demo</button>
+        </div>
+        <TablaCola cola={cola} />
+      </section>
+
+      <section className="tarjeta">
+        <h2>Habla con el agente</h2>
+        <div className="fila" style={{ marginTop: 0, marginBottom: 8 }}>
+          {EJEMPLOS.map((e) => (
+            <button key={e} className="ejemplo" onClick={() => enviar(e)} disabled={cargando || !!pendiente}>{e}</button>
+          ))}
+        </div>
+        <div className="chat">
+          {historial.map((h, i) => <Turno key={i} {...h} />)}
+          {cargando && <p className="contador">El agente está trabajando…</p>}
+        </div>
+        {pendiente && <Aprobacion atencion={pendiente} onDecidir={decidir} cargando={cargando} />}
+        <form className="fila" onSubmit={(e) => { e.preventDefault(); enviar(mensaje); }}>
+          <input
+            className="entrada"
+            aria-label="Pedido para el agente"
+            value={mensaje}
+            onChange={(e) => setMensaje(e.target.value)}
+            placeholder={pendiente ? "Primero decide la acción pendiente" : "Por ejemplo: Revisa la N-035"}
+            disabled={!!pendiente}
+            maxLength={1000}
+          />
+          <button className="primario" disabled={cargando || !!pendiente || !mensaje.trim()}>Enviar</button>
+        </form>
+        {error && <p className="error" role="alert">{error}</p>}
+      </section>
+
+      {registros && <Registros registros={registros} />}
+    </>
+  );
+}
+
+function TablaCola({ cola }) {
+  return (
+    <div className="tabla-scroll">
+      <table className="tabla cola">
+        <thead>
+          <tr><th>Id</th><th>Título</th><th>Autor</th><th>Detector</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+          {cola.map((n) => (
+            <tr key={n.id}>
+              <td>{n.id}</td>
+              <td className="texto-corto" title={n.motivo || ""}>{n.titulo}</td>
+              <td>{n.autor}</td>
+              <td>
+                {n.prediccion ? (
+                  <span className={`etiqueta ${n.prediccion.clase}`}>{n.prediccion.clase} {pct(n.prediccion.probabilidad)}</span>
+                ) : n.error_validacion ? <small>{n.error_validacion}</small> : "—"}
+              </td>
+              <td><span className={`estado-noticia ${n.estado}`}>{n.estado}</span></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Turno({ admin, atencion }) {
+  const ruta = atencion.ruta;
+  return (
+    <div className="turno">
+      <p className="burbuja admin">{admin}</p>
+      <div className="burbuja agente">
+        <p>{atencion.respuesta}</p>
+        <div className="chips">
+          {ruta && <span>ruta: {ruta.especialista} · confianza {ruta.confianza.toFixed(2)}</span>}
+          {atencion.aclaracion && <span>pide aclarar</span>}
+          <span>estado: {atencion.estado}</span>
+          <span>{atencion.llamadas_llm} llamadas al LLM</span>
+        </div>
+        {atencion.herramientas.length > 0 && (
+          <details>
+            <summary>Herramientas ({atencion.herramientas.length})</summary>
+            {atencion.herramientas.map((h, i) => (
+              <p key={i} className={`herramienta ${h.es_error ? "con-error" : ""}`}>
+                <code>{h.herramienta}</code> {JSON.stringify(h.entrada)} · {h.nivel}
+                <br /><small>{h.resultado}</small>
+              </p>
+            ))}
+          </details>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Aprobacion({ atencion, onDecidir, cargando }) {
+  const { herramienta, entrada } = atencion.pendiente;
+  const [motivo, setMotivo] = useState("");
+  const otras = Object.keys(ACCIONES).filter((a) => a !== herramienta);
+  const [accion, setAccion] = useState(otras[0]);
+  return (
+    <div className="aprobacion" role="region" aria-label="Aprobación del admin">
+      <h3>Se requiere tu aprobación</h3>
+      <p>
+        El agente quiere <strong>{ACCIONES[herramienta] ?? herramienta}</strong> la noticia{" "}
+        <strong>{entrada.id_noticia}</strong>{entrada.motivo ? ` · motivo: ${entrada.motivo}` : ""}
+      </p>
+      <details>
+        <summary>Lo que vio el agente</summary>
+        {Object.entries(atencion.contexto).map(([k, v]) => (
+          <p key={k}><small><strong>{k}</strong><br />{v}</small></p>
+        ))}
+      </details>
+      <div className="fila">
+        <input className="entrada" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo (opcional)" />
+      </div>
+      <div className="fila">
+        <button className="primario" disabled={cargando} onClick={() => onDecidir("aprobar", motivo)}>Aprobar</button>
+        <select value={accion} onChange={(e) => setAccion(e.target.value)} aria-label="Acción corregida">
+          {otras.map((a) => <option key={a} value={a}>{ACCIONES[a]}</option>)}
+        </select>
+        <button className="ejemplo" disabled={cargando} onClick={() => onDecidir("editar", motivo, accion)}>Corregir</button>
+        <button className="ejemplo peligro" disabled={cargando} onClick={() => onDecidir("rechazar", motivo || "sin motivo")}>
+          Rechazar propuesta
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Registros({ registros }) {
+  return (
+    <section className="tarjeta">
+      <details>
+        <summary>Registros (agente.jsonl y auditoria.jsonl, últimos 8)</summary>
+        <p className="subtitulo">agente.jsonl · un pedido por línea</p>
+        <pre className="registro">{registros.agente.map((r) => JSON.stringify(r)).join("\n") || "(vacío)"}</pre>
+        <p className="subtitulo">auditoria.jsonl · cada acción y decisión</p>
+        <pre className="registro">{registros.auditoria.map((r) => JSON.stringify(r)).join("\n") || "(vacío)"}</pre>
+      </details>
+    </section>
+  );
+}

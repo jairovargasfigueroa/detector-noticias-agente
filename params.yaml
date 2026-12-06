@@ -47,3 +47,13 @@ api:
   max_chars: 20000         # el 99,5 % de las noticias mide menos de 13.600 caracteres; solo 2 de 1.542 pasan de 20.000
   min_palabras: 20         # con menos palabras no hay base para decidir
   max_textos_lote: 100
+
+agente:
+  # Proyecto final: agente moderador (agente/). Lee estos valores a través de src/config.py.
+  url_detector: http://localhost:8000   # el /predict del proyecto 1 se usa como herramienta
+  timeout_s: 10                         # espera máxima por cada llamada a /predict
+  umbral_enrutador: 0.6                 # con menos confianza, el agente pide aclarar
+  umbral_publicar: 0.70                 # verdadera con esta probabilidad o más: se publica sin pausa
+  max_pasos_moderador: 10               # tope de vueltas del bucle del moderador
+  max_pasos_consulta: 6                 # tope de vueltas del especialista de consulta
+  max_chars_mensaje: 1000               # mensajes del admin más largos se rechazan sin llamar al LLM
