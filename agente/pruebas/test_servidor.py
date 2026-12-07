@@ -31,7 +31,7 @@ def conectar_guion(api, tmp_path, respuestas):
 
 def test_sin_llave_la_cola_se_ve_pero_el_agente_responde_503(api):
     cola = api.get("/agente/cola").json()
-    assert [n["id"] for n in cola] == ["N-031", "N-032", "N-033", "N-034", "N-035", "N-036"]
+    assert [n["id"] for n in cola] == ["N-031", "N-032", "N-033", "N-036"]
     assert "fuente_corpus" not in cola[0] and "texto" not in cola[0]
     respuesta = api.post("/agente/mensaje", json={"mensaje": "Revisa la N-031"})
     assert respuesta.status_code == 503

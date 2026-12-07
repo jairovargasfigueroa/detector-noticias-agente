@@ -100,7 +100,7 @@ def test_caso2_consulta_no_usa_el_detector(armar):
     assert atencion.especialista == "consulta" and atencion.estado == "terminado"
     assert [h["herramienta"] for h in atencion.herramientas] == ["ver_cola"]
     assert detector.llamadas == []
-    assert len(portal.ver_cola("pendiente")) == 6
+    assert len(portal.ver_cola("pendiente")) == 4
 
 
 def test_consulta_no_tiene_herramientas_de_accion(armar):
@@ -212,12 +212,12 @@ def test_no_se_atiende_otro_pedido_con_una_decision_pendiente(armar):
 def test_varias_herramientas_en_un_turno(armar):
     guion = [ruta("moderador"),
              respuesta_herramientas([("clasificar_noticia", {"id_noticia": "N-031"}, "a"),
-                                     ("clasificar_noticia", {"id_noticia": "N-035"}, "b")]),
+                                     ("clasificar_noticia", {"id_noticia": "N-032"}, "b")]),
              respuesta_herramientas([("publicar_noticia", {"id_noticia": "N-031"}, "c"),
-                                     ("marcar_dudosa", {"id_noticia": "N-035", "motivo": "falsa 0,52"}, "d")]),
+                                     ("marcar_dudosa", {"id_noticia": "N-032", "motivo": "verdadera 0,62"}, "d")]),
              respuesta_texto("Listo.")]
     mesa, portal, _, _ = armar(guion)
-    atencion = mesa.atender("Revisa la N-031 y la N-035", "c13")
+    atencion = mesa.atender("Revisa la N-031 y la N-032", "c13")
     assert atencion.estado == "terminado"
     assert portal.ver_noticia("N-031")["estado"] == "publicada"
-    assert portal.ver_noticia("N-035")["estado"] == "dudosa"
+    assert portal.ver_noticia("N-032")["estado"] == "dudosa"
