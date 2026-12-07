@@ -169,3 +169,6 @@ select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid 
 button.peligro { color: var(--falsa); border-color: var(--falsa); }
 pre.registro { font-size: 12px; background: var(--fondo); border-radius: 8px; padding: 8px; overflow-x: auto; white-space: pre; }
 summary { cursor: pointer; }
+table.tabla.registro { font-size: 12px; margin-bottom: 8px; }
+table.tabla.registro th, table.tabla.registro td { text-align: left; white-space: normal; vertical-align: top; }
+table.tabla.registro tr.invalido td { color: var(--falsa); }

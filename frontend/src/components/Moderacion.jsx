@@ -152,16 +152,28 @@ function TablaCola({ cola }) {
   );
 }
 
+// El modelo a veces escribe **negritas** en Markdown: se muestran como negritas, sin asteriscos.
+function ConNegritas({ texto }) {
+  return texto.split(/(\*\*[^*]+\*\*)/).map((parte, i) =>
+    parte.startsWith("**") && parte.endsWith("**") ? <strong key={i}>{parte.slice(2, -2)}</strong> : parte
+  );
+}
+
 function Turno({ admin, atencion }) {
   const ruta = atencion.ruta;
   return (
     <div className="turno">
       <p className="burbuja admin">{admin}</p>
       <div className="burbuja agente">
-        <p>{atencion.respuesta}</p>
+        <p><ConNegritas texto={atencion.respuesta} /></p>
         <div className="chips">
-          {ruta && <span>ruta: {ruta.especialista} · confianza {ruta.confianza.toFixed(2)}</span>}
-          {atencion.aclaracion && <span>pide aclarar</span>}
+          {ruta && (atencion.aclaracion ? (
+            // Con poca confianza el enrutador no decide: lo atiende general, que pide aclarar.
+            <span>ruta: {ruta.especialista} ({ruta.confianza.toFixed(2)}, poca confianza) → general pide aclarar</span>
+          ) : (
+            <span>ruta: {ruta.especialista} · confianza {ruta.confianza.toFixed(2)}</span>
+          ))}
+          {!ruta && <span>decisión del admin → moderador</span>}
           <span>estado: {atencion.estado}</span>
           <span>{atencion.llamadas_llm} llamadas al LLM</span>
         </div>
@@ -185,7 +197,8 @@ function Aprobacion({ atencion, onDecidir, cargando }) {
   const { herramienta, entrada } = atencion.pendiente;
   const [motivo, setMotivo] = useState("");
   const otras = Object.keys(ACCIONES).filter((a) => a !== herramienta);
-  const [accion, setAccion] = useState(otras[0]);
+  // La corrección más común es la intermedia: advertir en vez de borrar o publicar.
+  const [accion, setAccion] = useState(otras.includes("marcar_dudosa") ? "marcar_dudosa" : otras[0]);
   return (
     <div className="aprobacion" role="region" aria-label="Aprobación del admin">
       <h3>Se requiere tu aprobación</h3>
@@ -196,7 +209,7 @@ function Aprobacion({ atencion, onDecidir, cargando }) {
       <details>
         <summary>Lo que vio el agente</summary>
         {Object.entries(atencion.contexto).map(([k, v]) => (
-          <p key={k}><small><strong>{k}</strong><br />{v}</small></p>
+          <p key={k}><small><strong>{k}</strong><br /><ConNegritas texto={v} /></small></p>
         ))}
       </details>
       <div className="fila">
@@ -216,15 +229,66 @@ function Aprobacion({ atencion, onDecidir, cargando }) {
   );
 }
 
+const hora = (r) => (r.fecha_hora || "").slice(11, 19);
+const corto = (texto, n = 50) => (texto.length > n ? `${texto.slice(0, n)}…` : texto);
+
+// Una fila por pedido de agente.jsonl: lo esencial para seguir la demo.
+function FilaPedido({ r }) {
+  if (r.evento === "pedido_invalido") {
+    return (
+      <tr className="invalido">
+        <td>{hora(r)}</td><td title={r.mensaje}>{corto(r.mensaje)}</td><td>—</td>
+        <td>inválido: {r.codigo}</td><td>no llegó al LLM</td><td>—</td>
+      </tr>
+    );
+  }
+  const ruta = r.ruta ? `${r.ruta.especialista} (${r.ruta.confianza.toFixed(2)})${r.aclaracion ? " → aclarar" : ""}` : "decisión del admin";
+  const herramientas = (r.herramientas || []).map((h) => `${h.herramienta}${h.es_error ? " ✗" : ""}`).join(" → ") || "—";
+  return (
+    <tr>
+      <td>{hora(r)}</td><td title={r.mensaje}>{corto(r.mensaje)}</td><td>{ruta}</td>
+      <td>{r.estado}</td><td>{herramientas}</td><td>${(r.costo_usd ?? 0).toFixed(4)}</td>
+    </tr>
+  );
+}
+
+// Una fila por evento de auditoria.jsonl: qué acción, sobre qué noticia y quién la autorizó.
+function FilaAuditoria({ r }) {
+  const detalle = r.evento === "ejecutada" ? `nivel ${r.nivel} · autorizó: ${r.autorizado_por}`
+    : r.evento === "pausa" ? "espera la decisión del admin"
+    : `${r.decision}${r.cambios?.accion ? ` → ${r.cambios.accion}` : ""}${r.motivo ? ` · «${r.motivo}»` : ""}`;
+  return (
+    <tr>
+      <td>{hora(r)}</td><td>{r.evento}</td><td>{r.herramienta}</td>
+      <td>{r.argumentos?.id_noticia ?? "—"}</td><td>{detalle}</td>
+    </tr>
+  );
+}
+
 function Registros({ registros }) {
   return (
     <section className="tarjeta">
       <details>
         <summary>Registros (agente.jsonl y auditoria.jsonl, últimos 8)</summary>
         <p className="subtitulo">agente.jsonl · un pedido por línea</p>
-        <pre className="registro">{registros.agente.map((r) => JSON.stringify(r)).join("\n") || "(vacío)"}</pre>
+        <div className="tabla-scroll">
+          <table className="tabla registro">
+            <thead><tr><th>Hora</th><th>Pedido</th><th>Ruta</th><th>Estado</th><th>Herramientas</th><th>Costo</th></tr></thead>
+            <tbody>{registros.agente.map((r, i) => <FilaPedido key={i} r={r} />)}</tbody>
+          </table>
+        </div>
         <p className="subtitulo">auditoria.jsonl · cada acción y decisión</p>
-        <pre className="registro">{registros.auditoria.map((r) => JSON.stringify(r)).join("\n") || "(vacío)"}</pre>
+        <div className="tabla-scroll">
+          <table className="tabla registro">
+            <thead><tr><th>Hora</th><th>Evento</th><th>Acción</th><th>Noticia</th><th>Detalle</th></tr></thead>
+            <tbody>{registros.auditoria.map((r, i) => <FilaAuditoria key={i} r={r} />)}</tbody>
+          </table>
+        </div>
+        <details>
+          <summary>Ver las líneas JSON tal como están en los archivos</summary>
+          <pre className="registro">{registros.agente.map((r) => JSON.stringify(r)).join("\n") || "(vacío)"}</pre>
+          <pre className="registro">{registros.auditoria.map((r) => JSON.stringify(r)).join("\n") || "(vacío)"}</pre>
+        </details>
       </details>
     </section>
   );
