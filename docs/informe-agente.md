@@ -58,6 +58,10 @@ flowchart TD
     Q -->|aprobar| S[Pausa: la conversación se guarda en disco]
     S --> T[Tarjeta: Aprobar · Corregir · Rechazar]
     T -->|POST /agente/decision| M
+    M -->|ya no pide herramientas| F([FIN: resumen al admin · terminado · línea en agente.jsonl])
+    C --> F
+    G1 --> F
+    G2 --> F
 
     classDef llm fill:#e8eefc,stroke:#2f5bd3
     classDef codigo fill:#e3f3ea,stroke:#1f7a4d
@@ -99,10 +103,6 @@ El modelo nunca ejecuta nada: solo pide, por ejemplo, `clasificar_noticia(N-031)
 llamada HTTP, valida el id y devuelve el resultado o el error. Así se maneja el caso 5: si el detector
 no responde, el error vuelve al modelo como observación y no se toma ninguna acción. El riesgo que el
 docente marca para este patrón, «acciones irreversibles sin control», es el que cubre Human in the Loop.
-
-*¿Y ReAct (03)?* El bucle del moderador es el mismo mecanismo (pedir herramienta, observar, decidir),
-pero ReAct es para tareas exploratorias, donde el camino depende de lo que se encuentra. Aquí el camino
-es conocido y lo fija el prompt: leer, clasificar y actuar según umbrales. Por eso no se declara ReAct.
 
 **¿Por qué Router y especialistas?** Al admin le llegan pedidos de tres tipos muy distintos:
 

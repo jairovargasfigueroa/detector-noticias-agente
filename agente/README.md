@@ -23,9 +23,6 @@ Tres patrones de los nueve vistos en clase trabajan juntos en el mismo caso de u
 | **Router y especialistas** (07) | `enrutador.py` y `mesa_moderacion.py`: cada pedido pasa primero por un enrutador (modelo rápido, salida estructurada) que elige `moderador`, `consulta` o `general`. Con confianza menor a 0,6 no adivina: pide aclarar. | Los pedidos son de tipos distintos (actuar, consultar o algo fuera de alcance). Cada especialista ve solo sus herramientas: `consulta` no puede publicar nada, `general` no tiene herramientas. |
 | **Human in the Loop** (09) | `politica_aprobacion.py`, `puerta_humana.py`, `punto_de_control.py` y `moderador.py`: cada acción pasa por una política escrita en código; si el nivel es APROBAR, el agente guarda su estado y espera la decisión del admin. | Publicar o rechazar una noticia es visible para el público y el detector se equivoca (≈ 77 % de exactitud): lo delicado lo decide una persona. |
 
-El bucle del moderador se parece a ReAct (03), pero no se declara: el camino es fijo (leer, clasificar,
-actuar según umbrales) y ReAct es para tareas exploratorias.
-
 ## El caso de uso
 
 - **Tarea:** moderar la cola de noticias del portal.

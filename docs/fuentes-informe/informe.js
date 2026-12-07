@@ -77,8 +77,6 @@ const contenido = [
     ["**Router y especialistas (07)**", "Cada pedido pasa primero por un enrutador (Haiku, salida estructurada) que elige `moderador`, `consulta` o `general`. `enrutador.py`, `mesa_moderacion.py`.", "Los pedidos son de tipos distintos. Cada especialista ve solo sus herramientas: consulta no puede publicar ni rechazar. Con confianza menor a 0,6 no adivina: pide aclarar. El modelo grande (Sonnet) solo se usa para moderar."],
     ["**Human in the Loop (09)**", "Antes de cada acción, una política escrita en código decide el nivel: automático, notificar o aprobar. Si es aprobar, la conversación se guarda en disco y espera al admin. `politica_aprobacion.py`, `puerta_humana.py`, `punto_de_control.py`.", "Publicar o rechazar es visible para el público y el detector se equivoca (≈ 77 % de exactitud). Rechazar siempre pide aprobación; publicar va solo si la predicción guardada por el código es verdadera ≥ 0,70. El modelo no puede saltarse la política."],
   ]),
-  p(""),
-  p("**¿Y ReAct (03)?** El bucle del moderador usa el mismo mecanismo (pedir una herramienta, observar y decidir), pero ReAct es para tareas exploratorias, donde el camino depende de lo que se encuentra. Aquí el camino es conocido y lo fija el prompt: leer, clasificar y actuar según umbrales. Por eso no se declara."),
 
   h1("3. Diagrama de flujo"),
   new Paragraph({
@@ -90,7 +88,7 @@ const contenido = [
       altText: { title: "Diagrama de flujo", description: "Flujo del agente moderador: validación, enrutador, especialistas, herramientas, política de aprobación y decisión del admin", name: "diagrama" },
     })],
   }),
-  p("El pedido se valida en código; el enrutador elige el especialista; el moderador pide herramientas y cada acción que propone pasa por la política. Si la política pide aprobación, la decisión del admin retoma la conversación donde quedó, incluso desde otro proceso."),
+  p("El pedido se valida en código; el enrutador elige el especialista; el moderador pide herramientas y cada acción que propone pasa por la política. Si la política pide aprobación, la decisión del admin vuelve al moderador, que retoma la conversación donde quedó, incluso desde otro proceso. Cada resultado vuelve al moderador; cuando ya no pide herramientas, escribe el resumen y el pedido termina. Consulta y general responden y terminan."),
 
   h1("4. Matriz de pruebas"),
   p("Corrida real del 2026-12-07 con el detector en `:8000` (Sonnet para el moderador, Haiku para el resto; ≈ 0,07 USD). **L** es la línea de `docs/evidencias/agente.jsonl`. La cola usa cuatro noticias reales del corpus: N-031, N-032, N-033 y N-036."),
