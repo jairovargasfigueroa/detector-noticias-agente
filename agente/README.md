@@ -1,4 +1,4 @@
-# Moderador de noticias · Router & Specialists + Human in the Loop
+# Moderador de noticias · Tool use + Router y especialistas + Human in the Loop
 
 Proyecto final (individual) de *Tópicos y Programación Avanzada*: un agente de IA que **modera las
 noticias que los usuarios envían a un portal comunitario**, usando como herramienta el detector de
@@ -15,14 +15,16 @@ lee la noticia, la **clasifica con el `/predict` real** y decide qué hacer: pub
 dudosa o rechazarla. Lo de poco riesgo lo hace solo. Lo delicado (rechazar, o publicar algo de lo que
 el modelo no está seguro) **se detiene y espera al admin**, que puede aprobar, corregir o rechazar.
 
-Dos patrones de los nueve vistos en clase trabajan juntos en el mismo caso de uso:
+Tres patrones de los nueve vistos en clase trabajan juntos en el mismo caso de uso:
 
 | Patrón | Dónde interviene | Por qué |
 |---|---|---|
-| **Router & Specialists** (07) | `enrutador.py` y `mesa_moderacion.py`: cada pedido pasa primero por un enrutador (modelo rápido, salida estructurada) que elige `moderador`, `consulta` o `general`. Con confianza menor a 0,6 no adivina: pide aclarar. | Los pedidos son de tipos distintos (actuar, consultar o algo fuera de alcance). Cada especialista ve solo sus herramientas: `consulta` no puede publicar nada, `general` no tiene herramientas. |
+| **Tool use** (01) | `herramientas_moderacion.py`, `detector.py` y `portal.py`: el detector, la cola y las acciones son herramientas; el modelo las pide y el código las ejecuta. | El LLM no tiene la cola ni la predicción del modelo propio, y moderar es actuar sobre un sistema. Si `/predict` falla, el error vuelve como observación y no se actúa. |
+| **Router y especialistas** (07) | `enrutador.py` y `mesa_moderacion.py`: cada pedido pasa primero por un enrutador (modelo rápido, salida estructurada) que elige `moderador`, `consulta` o `general`. Con confianza menor a 0,6 no adivina: pide aclarar. | Los pedidos son de tipos distintos (actuar, consultar o algo fuera de alcance). Cada especialista ve solo sus herramientas: `consulta` no puede publicar nada, `general` no tiene herramientas. |
 | **Human in the Loop** (09) | `politica_aprobacion.py`, `puerta_humana.py`, `punto_de_control.py` y `moderador.py`: cada acción pasa por una política escrita en código; si el nivel es APROBAR, el agente guarda su estado y espera la decisión del admin. | Publicar o rechazar una noticia es visible para el público y el detector se equivoca (≈ 77 % de exactitud): lo delicado lo decide una persona. |
 
-Además, **Tool use** (01) es la base: el detector, la cola y las acciones son herramientas.
+El bucle del moderador se parece a ReAct (03), pero no se declara: el camino es fijo (leer, clasificar,
+actuar según umbrales) y ReAct es para tareas exploratorias.
 
 ## El caso de uso
 

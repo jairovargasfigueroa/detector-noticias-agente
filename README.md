@@ -11,8 +11,8 @@ Datos → Pipeline NLP → TF-IDF → Regresión Logística / Naive Bayes → AP
 > ## Proyecto final: agente moderador (individual)
 >
 > Este repositorio es el **proyecto final individual de Jairo Vargas**: un agente de IA que modera
-> las noticias de un portal comunitario usando el detector como herramienta (patrones Router &
-> Specialists + Human in the Loop). Todo está en [`agente/README.md`](agente/README.md).
+> las noticias de un portal comunitario usando el detector como herramienta (patrones Tool use,
+> Router y especialistas y Human in the Loop). Todo está en [`agente/README.md`](agente/README.md).
 >
 > - **Versión base:** tag [`entrega-final`](https://github.com/jairovargasfigueroa/detector-noticias-agente/tree/entrega-final)
 >   (commit `6a5c9f1`), el proyecto grupal del primer parcial, con su historial completo

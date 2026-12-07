@@ -4,7 +4,7 @@
 **Estudiante:** Jairo Moises Vargas Figueroa
 **Repositorio:** [jairovargasfigueroa/detector-noticias-agente](https://github.com/jairovargasfigueroa/detector-noticias-agente)
 **Versión base:** tag `entrega-final` (commit `6a5c9f1`) del Detector de Noticias Falsas, proyecto grupal del primer parcial.
-**Patrones:** Router & Specialists + Human in the Loop (sobre Tool use).
+**Patrones:** Tool use (01) + Router y especialistas (07) + Human in the Loop (09), numerados como en el material del docente.
 
 ---
 
@@ -82,11 +82,29 @@ resultado de una herramienta:
 
 | Patrón | Dónde interviene | Archivos |
 |---|---|---|
-| **Router & Specialists** | Al **entrar** cada pedido: una llamada barata decide qué especialista lo atiende. | `enrutador.py`, `especialista.py`, `mesa_moderacion.py` |
-| **Human in the Loop** | **Antes de cada acción** del moderador: la política decide si se ejecuta sola o espera al admin. | `politica_aprobacion.py`, `puerta_humana.py`, `punto_de_control.py`, `moderador.py` |
-| *Tool use* (base) | En todo el flujo: el detector, la cola y las acciones son herramientas. | `herramientas_moderacion.py`, `detector.py`, `portal.py` |
+| **Tool use (01)** | En todo el flujo: el detector, la cola y las acciones son herramientas que el modelo pide y el código ejecuta. | `herramientas_moderacion.py`, `detector.py`, `portal.py`, `moderador.py` |
+| **Router y especialistas (07)** | Al **entrar** cada pedido: una llamada barata decide qué especialista lo atiende. | `enrutador.py`, `especialista.py`, `mesa_moderacion.py` |
+| **Human in the Loop (09)** | **Antes de cada acción** del moderador: la política decide si se ejecuta sola o espera al admin. | `politica_aprobacion.py`, `puerta_humana.py`, `punto_de_control.py`, `moderador.py` |
 
-**¿Por qué Router & Specialists?** Al admin le llegan pedidos de tres tipos muy distintos:
+**¿Por qué Tool use?** El docente lo recomienda para datos actuales o privados, cálculos exactos y
+actuar sobre sistemas, y este caso tiene las tres cosas:
+
+- **Datos que el LLM no tiene:** la cola del portal y, sobre todo, la predicción del modelo propio del
+  primer parcial. El LLM no puede saber qué dice el detector sin llamar a `/predict`.
+- **Un resultado exacto, no una opinión:** la clase y la probabilidad salen del modelo real; el LLM no
+  las adivina (regla 2 del prompt).
+- **Actuar sobre un sistema:** publicar, marcar como dudosa y rechazar cambian el estado de la cola.
+
+El modelo nunca ejecuta nada: solo pide, por ejemplo, `clasificar_noticia(N-031)`, y el código hace la
+llamada HTTP, valida el id y devuelve el resultado o el error. Así se maneja el caso 5: si el detector
+no responde, el error vuelve al modelo como observación y no se toma ninguna acción. El riesgo que el
+docente marca para este patrón, «acciones irreversibles sin control», es el que cubre Human in the Loop.
+
+*¿Y ReAct (03)?* El bucle del moderador es el mismo mecanismo (pedir herramienta, observar, decidir),
+pero ReAct es para tareas exploratorias, donde el camino depende de lo que se encuentra. Aquí el camino
+es conocido y lo fija el prompt: leer, clasificar y actuar según umbrales. Por eso no se declara ReAct.
+
+**¿Por qué Router y especialistas?** Al admin le llegan pedidos de tres tipos muy distintos:
 
 - **moderar**, que escribe en la cola;
 - **consultar**, que solo lee;
