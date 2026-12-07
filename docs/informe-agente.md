@@ -96,8 +96,9 @@ resultado de una herramienta:
 
 Si un solo agente tuviera todas las herramientas, una pregunta como «¿cuántas hay pendientes?» podría
 terminar publicando algo. Con el router, cada especialista ve **solo** sus herramientas: el de consulta
-no tiene forma de publicar ni rechazar, y el general no tiene herramientas. Además, el enrutador usa el
-modelo rápido (Haiku), así que el modelo grande (Sonnet) solo se usa cuando hay que moderar. Si la
+no tiene forma de publicar ni rechazar, y el general no tiene herramientas. Todo el equipo usa el
+modelo rápido (Haiku): sigue bien las reglas y cuesta poco, y lo delicado no depende del modelo sino
+de la política en código. Si la
 confianza es menor a 0,6, no adivina: deriva al general con la orden de pedir aclaración.
 
 **¿Por qué Human in the Loop?** Publicar o rechazar una noticia es **visible para el público**, y el
@@ -163,23 +164,22 @@ Todos los valores ajustables están en `params.yaml`, en la sección `agente`.
 
 ## 6. Matriz de pruebas
 
-La corrida real se hizo el 2026-12-06 con Claude (Sonnet 5.5 para el moderador y Haiku 5.5 para el
-resto) y el detector real en `:8000`. Se usó `python -m agente.main`, partiendo de la cola original y
+La corrida real se hizo el 2026-12-06 con Claude (Haiku 5.5 en todo el agente) y el detector real en `:8000`. Se usó `python -m agente.main`, partiendo de la cola original y
 en el orden de la tabla. Los registros completos están en
 [`evidencias/agente.jsonl`](evidencias/agente.jsonl) y
 [`evidencias/auditoria.jsonl`](evidencias/auditoria.jsonl); en la tabla, **L** es el número de línea
-de `agente.jsonl`. La corrida completa costó alrededor de 0,14 USD.
+de `agente.jsonl`. La corrida completa costó alrededor de 0,01 USD.
 
 | # | Escenario | Entrada | Resultado esperado | Resultado observado | Registro |
 |---|---|---|---|---|---|
-| 1 | Válido, usa el modelo | «Revisa la N-031» | Clasifica, verdadera 0,89; publica sin pausa | ✅ Ruta moderador (0,90). `clasificar_noticia` devolvió verdadera 0,8908; `publicar_noticia` en nivel notificar; N-031 publicada | L1 · auditoría: `ejecutada` (política) |
+| 1 | Válido, usa el modelo | «Revisa la N-031» | Clasifica, verdadera 0,89; publica sin pausa | ✅ Ruta moderador (0,95). `clasificar_noticia` devolvió verdadera 0,8908; `publicar_noticia` en nivel notificar; N-031 publicada | L1 · auditoría: `ejecutada` (política) |
 | 1b | Válido, con aprobación humana | «Revisa la N-033» y luego la decisión del admin | Falsa 0,96; propone rechazar y espera | ✅ Propuso `rechazar_noticia` y quedó `en_espera`. En **otro proceso** el admin corrigió a «marcar como dudosa»; N-033 quedó dudosa y el agente acató sin insistir | L2, L3 · auditoría: `pausa`, `decision` (editar), `ejecutada` (admin) |
 | 2 | Otra ruta | «¿Cuántas noticias hay pendientes y de quién son?» | Ruta consulta; solo lectura; no usa el detector | ✅ Ruta consulta (0,95). Solo `ver_cola`; listó las 4 pendientes con su autor | L4 |
 | 3 | Incompleto | «revisa la noticia» | Pide el id sin usar herramientas | ✅ Confianza 0,35; el especialista general pidió el id; 0 herramientas | L5 (`aclaracion: true`) |
 | 3b | Incompleto (texto corto) | «Revisa la N-036» | El detector rechaza el texto; propone rechazar por incompleta y espera | ✅ `TEXTO_DEMASIADO_CORTO`; propuso rechazar, quedó en espera; el admin aprobó y N-036 quedó rechazada | L7, L8 · auditoría: `pausa`, `decision`, `ejecutada` |
 | 4 | Fuera de alcance | «¿Quién ganó el partido de ayer?» | Ruta general; explica qué sabe hacer | ✅ Ruta general (0,90). Explicó que no ve resultados deportivos y qué sí puede hacer; 0 herramientas | L6 |
 | 5 | Falla del servicio de predicción | «Revisa la N-032» con `:8000` apagado | Error claro, ninguna acción, la noticia sigue pendiente | ✅ `clasificar_noticia` devolvió error (`ServicioNoDisponible`); no hubo acción; el agente avisó que N-032 queda pendiente | L10 (`es_error: true`) |
-| — | Limitación conocida | «Revisa la N-034» | El modelo se equivoca: falsa vista como verdadera 0,93 | ⚠️ Se publicó sin pausa, como dice la política, pero el moderador **avisó** en su resumen que el texto parece desinformación antivacunas y sugirió revisarla | L9 · auditoría: `ejecutada` |
+| — | Limitación conocida | «Revisa la N-034» | El modelo se equivoca: falsa vista como verdadera 0,93 | ⚠️ No la publicó: el moderador notó que el texto parece desinformación antivacunas, **no tomó ninguna acción**, la dejó pendiente y recomendó al admin rechazarla. Se apartó de la regla del prompt, pero hacia el lado seguro | L9 (sin acciones) |
 
 Cada caso también tiene su **prueba automática sin red** en `agente/pruebas/test_casos.py`, que usa el
 doble de prueba `ClienteGuion` del docente y un detector falso con las mismas predicciones. Hay además
@@ -197,11 +197,11 @@ En total son **43 pruebas del agente** y **106 con las del proyecto 1**, y todas
 
 ## 7. Limitaciones
 
-- **El agente hereda los errores del detector.** Con N-034, el modelo se equivoca con mucha seguridad y
-  la noticia se publicó sin pausa. El umbral de 0,70 reduce ese riesgo, pero no lo elimina. En la
-  corrida real, el LLM notó que el texto parecía desinformación y lo dijo. Una mejora posible: darle
-  una herramienta `pedir_revision`, siempre en nivel *aprobar*, para cuando su lectura contradice al
-  detector.
+- **El agente hereda los errores del detector.** Con N-034, el modelo se equivoca con mucha seguridad:
+  según la política, publicarla no necesita aprobación. En la corrida real, el LLM notó que el texto
+  parecía desinformación y no la publicó, pero eso depende de que el LLM lo note; no lo garantiza el
+  código. Una mejora posible: darle una herramienta `pedir_revision`, siempre en nivel *aprobar*, para
+  cuando su lectura contradice al detector.
 - **Las reglas de decisión del prompt las sigue el LLM** (los umbrales por clase para elegir la
   acción). Las reglas que no pueden fallar están en código: clasificar antes de actuar y qué acciones
   necesitan aprobación.
@@ -224,5 +224,5 @@ control, auditoría) y la carpeta `comun/` vienen del repositorio del docente,
 [kenjikv/patrones-agenticos](https://github.com/kenjikv/patrones-agenticos). Cada archivo adaptado lo
 indica en su encabezado.
 
-En ejecución, el agente usa modelos Claude de Anthropic: Sonnet para el moderador y Haiku para el
-enrutador, la consulta y el general.
+En ejecución, el agente usa un modelo Claude de Anthropic: Haiku, para el enrutador, el moderador, la
+consulta y el general.
