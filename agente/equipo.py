@@ -78,7 +78,10 @@ def crear_mesa(
 
     def crear_moderador(conversacion: str) -> AgenteModerador:
         punto = PuntoDeControl(salidas / "pendientes" / f"{conversacion}.checkpoint.json")
+        # Todo el equipo usa el modelo rápido (Haiku): sigue bien las reglas del prompt y cuesta
+        # mucho menos. Las decisiones delicadas no dependen del modelo, sino de la política en código.
         return AgenteModerador(cliente, herramientas, politica, puerta, auditoria, traza, punto,
+                               modelo=cliente.config.modelo_rapido,
                                max_pasos=parametros["max_pasos_moderador"])
 
     catalogo = {"moderador": DESCRIPCION_MODERADOR,
