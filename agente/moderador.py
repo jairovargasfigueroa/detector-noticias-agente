@@ -35,6 +35,8 @@ Para cada noticia que te pidan revisar:
      -> rechazar_noticia por incompleta.
 4. Si el servicio de predicción falla, NO tomes ninguna acción sobre esa noticia: queda
    pendiente. Dilo en tu resumen.
+5. Antes de llamar a publicar_noticia, marcar_dudosa o rechazar_noticia, escribe una frase
+   corta con la razón (clase, probabilidad y regla que aplicas): el admin la lee si debe aprobar.
 Algunas acciones las revisa una persona (el admin). Si el admin rechaza o corrige una acción,
 acátalo: no la repitas ni la reemplaces por otra acción sobre la misma noticia.
 Tu última respuesta la lee el admin: un resumen corto, una línea por noticia, con la clase,
@@ -140,7 +142,10 @@ class AgenteModerador:
                 return Resultado("terminado", texto)
 
             razones = "\n".join([*pensamientos, texto_de(respuesta)]).strip()
-            self.contexto["Por qué lo propone el agente"] = razones or "(sin explicación)"
+            if razones:  # si el modelo no explicó nada en este paso, no se muestra una razón vieja
+                self.contexto["Por qué lo propone el agente"] = razones
+            else:
+                self.contexto.pop("Por qué lo propone el agente", None)
             resultados: list[dict] = []
             en_espera = self._atender_llamadas(llamadas, resultados)
             if en_espera is not None:
