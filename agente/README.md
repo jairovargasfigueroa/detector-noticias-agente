@@ -125,19 +125,44 @@ Registros en `agente/salidas/logs/` (no se suben al repo):
 
 ## Cómo ejecutarlo
 
-Desde la raíz del repo, con el entorno del proyecto 1 ya instalado (`pip install -r requirements.txt`).
+Requisitos: **Python 3.12**, **Node 18 o superior**, Git y una llave de la API de Anthropic.
+
+### Instalación (una sola vez)
 
 ```bash
-# 0. La llave: copia .env.example como .env y pega tu ANTHROPIC_API_KEY
-cp .env.example .env
+git clone https://github.com/jairovargasfigueroa/detector-noticias-agente.git
+cd detector-noticias-agente
 
-# 1. El detector (proyecto 1), en una terminal
+# Entorno de Python (Windows; en macOS/Linux: python3.12 -m venv .venv y source .venv/bin/activate)
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python -m nltk.downloader stopwords
+
+# Frontend
+cd frontend
+npm install
+cd ..
+```
+
+El modelo del detector ya viene entrenado en `models/`: no hace falta entrenar.
+
+### Configuración
+
+Copia `.env.example` como `.env` en la raíz del repo y pega tu `ANTHROPIC_API_KEY`
+(`copy .env.example .env` en Windows, `cp .env.example .env` en macOS/Linux). El `.env` no se sube
+al repositorio. Los límites del agente se ajustan en `params.yaml`, sección `agente`.
+
+### Ejecución (tres terminales, desde la raíz y con el entorno activado)
+
+```bash
+# 1. El detector (proyecto 1)
 uvicorn api.main:app --port 8000
 
-# 2. El agente, en otra terminal
+# 2. El agente
 uvicorn agente.servidor:app --port 8001
 
-# 3. La página, en otra terminal: pestaña «Moderación»
+# 3. La página: abre http://localhost:5173, pestaña «Moderación»
 cd frontend && npm run dev
 ```
 
