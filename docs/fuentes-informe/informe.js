@@ -92,16 +92,16 @@ const contenido = [
 
   h1("4. Matriz de pruebas"),
   p("Corrida real del 2026-12-07 con el detector en `:8000` (Sonnet para el moderador, Haiku para el resto; ≈ 0,07 USD). **L** es la línea de `docs/evidencias/agente.jsonl`. La cola usa cuatro noticias reales del corpus: N-031, N-032, N-033 y N-036."),
-  tabla([500, 1500, 1900, 4060, 1400], [
-    ["#", "Escenario", "Entrada", "Resultado observado", "Registro"],
-    ["1", "Válido, usa el modelo", "«Revisa la N-031»", "Verdadera 0,89; `publicar_noticia` en nivel notificar; publicada sin pausa.", "L1 · `ejecutada`"],
-    ["1b", "Válido, con aprobación", "«Revisa la N-033»", "Falsa 0,96; propone rechazar y queda en espera. El admin, en otro proceso, la corrige a dudosa y el agente acata.", "L2, L3 · `pausa`, `decision`"],
-    ["2", "Otra ruta", "«¿Cuántas noticias hay pendientes y de quién son?»", "Ruta consulta; solo `ver_cola`; no usa el detector.", "L4"],
-    ["3", "Incompleto", "«revisa la noticia»", "Confianza 0,35: el especialista general pide el id; 0 herramientas.", "L5 · `aclaracion`"],
-    ["3b", "Incompleto (texto corto)", "«Revisa la N-036»", "`TEXTO_DEMASIADO_CORTO`; propone rechazar, el admin aprueba.", "L7, L8"],
-    ["4", "Fuera de alcance", "«¿Quién ganó el partido de ayer?»", "Ruta general; explica qué sabe hacer; 0 herramientas.", "L6"],
-    ["5", "Falla del servicio", "«Revisa la N-032» con `:8000` apagado", "`clasificar_noticia` devuelve error; ninguna acción; N-032 sigue pendiente.", "L9 · `es_error`"],
-  ], 17),
+  tabla([420, 1180, 1520, 2240, 2700, 1300], [
+    ["#", "Escenario", "Entrada", "Resultado esperado", "Resultado observado", "Registro"],
+    ["1", "Válido, usa el modelo", "«Revisa la N-031»", "Clasifica con el detector y, si es verdadera ≥ 0,70, publica sin pausa.", "✅ Verdadera 0,89; `publicar_noticia` en nivel notificar; publicada.", "L1 · `ejecutada`"],
+    ["1b", "Válido, con aprobación", "«Revisa la N-033»", "Falsa ≥ 0,60: propone rechazar y espera la decisión del admin.", "✅ Falsa 0,96; queda en espera. El admin, en otro proceso, la corrige a dudosa y el agente acata.", "L2, L3 · `pausa`, `decision`"],
+    ["2", "Otra ruta", "«¿Cuántas noticias hay pendientes y de quién son?»", "Ruta consulta: solo lectura, no usa el detector.", "✅ Ruta consulta (0,95); solo `ver_cola`; lista las pendientes.", "L4"],
+    ["3", "Incompleto", "«revisa la noticia»", "Pide el id de la noticia sin usar herramientas.", "✅ Confianza 0,35: el especialista general pide el id; 0 herramientas.", "L5 · `aclaracion`"],
+    ["3b", "Incompleto (texto corto)", "«Revisa la N-036»", "El detector rechaza el texto; propone rechazar por incompleta y espera.", "✅ `TEXTO_DEMASIADO_CORTO`; propone rechazar; el admin aprueba.", "L7, L8"],
+    ["4", "Fuera de alcance", "«¿Quién ganó el partido de ayer?»", "Ruta general: explica qué sabe hacer, sin herramientas.", "✅ Ruta general (0,90); lo explica; 0 herramientas.", "L6"],
+    ["5", "Falla del servicio", "«Revisa la N-032» con `:8000` apagado", "Error claro, ninguna acción, la noticia sigue pendiente.", "✅ `clasificar_noticia` devuelve error; ninguna acción; N-032 sigue pendiente.", "L9 · `es_error`"],
+  ], 16),
   p(""),
   p("Cada caso tiene además su prueba automática sin red (`agente/pruebas/test_casos.py`); en total pasan **106 pruebas** en la CI. El enrutador se evaluó aparte como clasificador: **16/16** pedidos bien enrutados con el umbral 0,6 (`docs/evidencias/evaluacion_enrutador.txt`)."),
 
