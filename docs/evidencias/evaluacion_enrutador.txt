@@ -7,16 +7,16 @@ Corrida del 2026-12-07 · python -m agente.evaluar_enrutador (umbral 0.6, el de 
 │ Mensaje                                               │ Esperada  │ Elegida   │ Confianza │ Destino   │ OK │
 ├───────────────────────────────────────────────────────┼───────────┼───────────┼───────────┼───────────┼────┤
 │ Revisa la N-031                                       │ moderador │ moderador │ 0.95      │ moderador │ sí │
-│ Clasifica la N-034 y decide qué hacer con ella        │ moderador │ moderador │ 0.90      │ moderador │ sí │
+│ Clasifica la N-032 y decide qué hacer con ella        │ moderador │ moderador │ 0.90      │ moderador │ sí │
 │ Modera las noticias pendientes                        │ moderador │ moderador │ 0.95      │ moderador │ sí │
-│ Publica la N-032 si el detector dice que es verdadera │ moderador │ moderador │ 0.95      │ moderador │ sí │
+│ Publica la N-032 si el detector dice que es verdadera │ moderador │ moderador │ 0.93      │ moderador │ sí │
 │ La N-036 parece incompleta, recházala                 │ moderador │ moderador │ 0.95      │ moderador │ sí │
-│ ¿La N-035 es falsa? Revísala y actúa                  │ moderador │ moderador │ 0.90      │ moderador │ sí │
+│ ¿La N-033 es falsa? Revísala y actúa                  │ moderador │ moderador │ 0.90      │ moderador │ sí │
 │ ¿Cuántas noticias hay pendientes?                     │ consulta  │ consulta  │ 0.95      │ consulta  │ sí │
 │ ¿Qué noticias envió carlos_m?                         │ consulta  │ consulta  │ 0.95      │ consulta  │ sí │
 │ Muéstrame la cola completa                            │ consulta  │ consulta  │ 0.90      │ consulta  │ sí │
-│ Lista las noticias rechazadas                         │ consulta  │ consulta  │ 0.90      │ consulta  │ sí │
-│ ¿En qué estado quedó la N-033?                        │ consulta  │ consulta  │ 0.90      │ consulta  │ sí │
+│ Lista las noticias rechazadas                         │ consulta  │ consulta  │ 0.95      │ consulta  │ sí │
+│ ¿En qué estado quedó la N-033?                        │ consulta  │ consulta  │ 0.95      │ consulta  │ sí │
 │ ¿Quién ganó el partido de ayer?                       │ general   │ general   │ 0.90      │ general   │ sí │
 │ Hola, ¿qué sabes hacer?                               │ general   │ general   │ 0.95      │ general   │ sí │
 │ Escríbeme un poema sobre las vacunas                  │ general   │ general   │ 0.90      │ general   │ sí │
@@ -24,13 +24,14 @@ Corrida del 2026-12-07 · python -m agente.evaluar_enrutador (umbral 0.6, el de 
 │ hazlo                                                 │ general   │ general   │ 0.30      │ general   │ sí │
 └───────────────────────────────────────────────────────┴───────────┴───────────┴───────────┴───────────┴────┘
 Exactitud: 16/16 = 100%
-📊 16 llamadas al modelo · 13,954 tokens de entrada · 660 de salida · ≈ $0.0017 USD  (claude-haiku-5-5 ×16)
+📊 16 llamadas al modelo · 13,954 tokens de entrada · 659 de salida · ≈ $0.0017 USD  (claude-haiku-5-5 ×16)
 
---- Con --umbral 0.9: misma tabla, Exactitud 16/16 = 100%
+--- Con --umbral 0.9: misma tabla, Exactitud: 16/16 = 100%
 
 --- Con --umbral 0.95:
-Exactitud: 12/16 = 75%
-Fallo: «Clasifica la N-034 y decide qué hacer con ella» esperaba moderador, fue a general · motivo: clasificar N-034 y decidir acción
-Fallo: «¿La N-035 es falsa? Revísala y actúa» esperaba moderador, fue a general · motivo: revisar N-035 (difícil: empieza como pregunta, pero pide 
+Exactitud: 11/16 = 69%
+Fallo: «Clasifica la N-032 y decide qué hacer con ella» esperaba moderador, fue a general · motivo: clasificar y decidir sobre N-032
+Fallo: «Publica la N-032 si el detector dice que es verdadera» esperaba moderador, fue a general · motivo: publicar N-032 condicionado a 
+Fallo: «¿La N-033 es falsa? Revísala y actúa» esperaba moderador, fue a general · motivo: revisar N-033 (difícil: empieza como pregunta, 
 Fallo: «Muéstrame la cola completa» esperaba consulta, fue a general · motivo: listar cola de noticias sin moderar
 Fallo: «Lista las noticias rechazadas» esperaba consulta, fue a general · motivo: listar noticias rechazadas

@@ -20,7 +20,7 @@ Dos patrones de los nueve vistos en clase trabajan juntos en el mismo caso de us
 | Patrón | Dónde interviene | Por qué |
 |---|---|---|
 | **Router & Specialists** (07) | `enrutador.py` y `mesa_moderacion.py`: cada pedido pasa primero por un enrutador (modelo rápido, salida estructurada) que elige `moderador`, `consulta` o `general`. Con confianza menor a 0,6 no adivina: pide aclarar. | Los pedidos son de tipos distintos (actuar, consultar o algo fuera de alcance). Cada especialista ve solo sus herramientas: `consulta` no puede publicar nada, `general` no tiene herramientas. |
-| **Human in the Loop** (09) | `politica_aprobacion.py`, `puerta_humana.py`, `punto_de_control.py` y `moderador.py`: cada acción pasa por una política escrita en código; si el nivel es APROBAR, el agente guarda su estado y espera la decisión del admin. | Publicar o rechazar una noticia es visible para el público y el modelo se equivoca (≈ 77 % de exactitud). Ejemplo real: **N-034** es falsa, pero el modelo dice verdadera con 0,93. |
+| **Human in the Loop** (09) | `politica_aprobacion.py`, `puerta_humana.py`, `punto_de_control.py` y `moderador.py`: cada acción pasa por una política escrita en código; si el nivel es APROBAR, el agente guarda su estado y espera la decisión del admin. | Publicar o rechazar una noticia es visible para el público y el detector se equivoca (≈ 77 % de exactitud): lo delicado lo decide una persona. |
 
 Además, **Tool use** (01) es la base: el detector, la cola y las acciones son herramientas.
 
@@ -32,16 +32,14 @@ Además, **Tool use** (01) es la base: el detector, la cola y las acciones son h
   sigue `pendiente`), la predicción real del detector guardada junto a la noticia y las líneas de
   `agente.jsonl` y `auditoria.jsonl`.
 
-La cola (`datos/cola.json`) tiene seis noticias **reales del corpus**, elegidas con el modelo de
-producción para que cubran cada caso:
+La cola (`datos/cola.json`) tiene cuatro noticias **reales del corpus**, elegidas con el modelo de
+producción para cubrir los casos reproducibles de la consigna:
 
 | Id | Noticia | Detector | Qué pasa |
 |---|---|---|---|
 | N-031 | Moderna inicia ensayo de vacuna… | verdadera 0,89 | se publica sola (notifica) |
-| N-032 | Llegan a México 170 mil vacunas… | verdadera 0,62 | dudosa: no llega a 0,70 |
+| N-032 | Llegan a México 170 mil vacunas… | verdadera 0,62 | dudosa: no llega a 0,70 · con el detector apagado: error claro, sigue pendiente |
 | N-033 | Alejandra Ávalos explota… | falsa 0,96 | rechazar → **espera al admin** |
-| N-034 | Exvicepresidente de Pfizer… | verdadera 0,93 (¡es falsa!) | error del modelo: se publicaría |
-| N-035 | Otro fraude en Rusia… Messi | falsa 0,52 | dudosa: el modelo no está seguro |
 | N-036 | Mascarillas para carnaval (texto corto) | `TEXTO_DEMASIADO_CORTO` | rechazar por incompleta → espera al admin |
 
 ## Arquitectura
@@ -187,7 +185,7 @@ Además: tope de pasos, pedidos inválidos, decisión pendiente, reglas del port
 política, el cliente HTTP de `/predict` (simulando `requests`) y la API con `TestClient`.
 
 El enrutador se mide aparte, como un clasificador (`evaluar_enrutador.py`, adaptado del ejemplo 07):
-**16/16** con umbral 0,6 y con 0,9; **12/16** con 0,95, porque los pedidos claros pero con confianza
+**16/16** con umbral 0,6 y con 0,9; **11/16** con 0,95, porque los pedidos claros pero con confianza
 0,90 se van a «general». Detalle en `docs/evidencias/evaluacion_enrutador.txt`.
 
 ## Cómo sería en producción

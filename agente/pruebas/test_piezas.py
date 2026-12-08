@@ -43,7 +43,7 @@ def test_rechazar_una_noticia_invalida_sin_prediccion(portal):
 
 
 def test_el_agente_no_ve_la_etiqueta_real(portal):
-    assert "fuente_corpus" not in portal.ver_noticia("N-034")
+    assert "fuente_corpus" not in portal.ver_noticia("N-033")
 
 
 def test_la_cola_original_no_se_modifica(portal):

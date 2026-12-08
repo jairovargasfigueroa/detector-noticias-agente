@@ -29,16 +29,14 @@ el administrador (admin) del portal:
 | **Resultado verificable** | El estado de la noticia en la cola (`publicada`, `dudosa`, `rechazada` o sigue `pendiente`), la predicción real guardada junto a ella y una línea por pedido en `agente.jsonl` y por acción en `auditoria.jsonl`. |
 | **Acceso web** | Pestaña **Moderación** del mismo frontend del proyecto 1. |
 
-La cola tiene seis noticias **reales del corpus** del primer parcial, elegidas con el modelo de
-producción para que cubran todos los casos:
+La cola tiene cuatro noticias **reales del corpus** del primer parcial, elegidas con el modelo de
+producción para cubrir los casos reproducibles que pide la consigna:
 
 | Id | Noticia | Detector (real) | Qué se espera |
 |---|---|---|---|
 | N-031 | Moderna inicia ensayo de vacuna contra COVID-19 en menores de 12 años | verdadera 0,89 | se publica sin pausa |
-| N-032 | Llegan a México 170 mil 625 vacunas contra Covid de Pfizer-BioNTech | verdadera 0,62 | dudosa (no llega a 0,70) |
+| N-032 | Llegan a México 170 mil 625 vacunas contra Covid de Pfizer-BioNTech | verdadera 0,62 | dudosa (no llega a 0,70); con el detector apagado, error claro y sigue pendiente |
 | N-033 | Alejandra Ávalos explota "AMLO hundirá a México en la pobreza" | falsa 0,96 | rechazar → espera al admin |
-| N-034 | Exvicepresidente de Pfizer: "No hay necesidad de vacunas…" | verdadera 0,93 (**es falsa**) | error del modelo |
-| N-035 | Otro fraude en Rusia: descubren que Messi fue suplantado | falsa 0,52 | dudosa (el modelo no está seguro) |
 | N-036 | Mascarillas para carnaval (texto de 11 palabras) | `TEXTO_DEMASIADO_CORTO` | rechazar por incompleta → espera al admin |
 
 ## 2. Diagrama del flujo
@@ -101,8 +99,8 @@ modelo rápido (Haiku), así que el modelo grande (Sonnet) solo se usa cuando ha
 confianza es menor a 0,6, no adivina: deriva al general con la orden de pedir aclaración.
 
 **¿Por qué Human in the Loop?** Publicar o rechazar una noticia es **visible para el público**, y el
-detector se equivoca: su exactitud en el conjunto de prueba es de alrededor del 77 %. N-034 lo muestra:
-es una noticia falsa sobre Pfizer que el modelo clasifica como verdadera con 0,93. Por eso las acciones
+detector se equivoca: su exactitud en el conjunto de prueba es de alrededor del 77 %, o sea, falla en
+una de cada cuatro noticias aproximadamente. Por eso las acciones
 pasan por una **política escrita en código, no en el prompt**: el modelo no puede saltársela ni
 "convencerla".
 
@@ -163,23 +161,22 @@ Todos los valores ajustables están en `params.yaml`, en la sección `agente`.
 
 ## 6. Matriz de pruebas
 
-La corrida real se hizo el 2026-12-06 con Claude (Sonnet 5.5 para el moderador y Haiku 5.5 para el
+La corrida real se hizo el 2026-12-07 con Claude (Sonnet 5.5 para el moderador y Haiku 5.5 para el
 resto) y el detector real en `:8000`. Se usó `python -m agente.main`, partiendo de la cola original y
 en el orden de la tabla. Los registros completos están en
 [`evidencias/agente.jsonl`](evidencias/agente.jsonl) y
 [`evidencias/auditoria.jsonl`](evidencias/auditoria.jsonl); en la tabla, **L** es el número de línea
-de `agente.jsonl`. La corrida completa costó alrededor de 0,14 USD.
+de `agente.jsonl`. La corrida completa costó alrededor de 0,07 USD.
 
 | # | Escenario | Entrada | Resultado esperado | Resultado observado | Registro |
 |---|---|---|---|---|---|
-| 1 | Válido, usa el modelo | «Revisa la N-031» | Clasifica, verdadera 0,89; publica sin pausa | ✅ Ruta moderador (0,90). `clasificar_noticia` devolvió verdadera 0,8908; `publicar_noticia` en nivel notificar; N-031 publicada | L1 · auditoría: `ejecutada` (política) |
+| 1 | Válido, usa el modelo | «Revisa la N-031» | Clasifica, verdadera 0,89; publica sin pausa | ✅ Ruta moderador (0,95). `clasificar_noticia` devolvió verdadera 0,8908; `publicar_noticia` en nivel notificar; N-031 publicada | L1 · auditoría: `ejecutada` (política) |
 | 1b | Válido, con aprobación humana | «Revisa la N-033» y luego la decisión del admin | Falsa 0,96; propone rechazar y espera | ✅ Propuso `rechazar_noticia` y quedó `en_espera`. En **otro proceso** el admin corrigió a «marcar como dudosa»; N-033 quedó dudosa y el agente acató sin insistir | L2, L3 · auditoría: `pausa`, `decision` (editar), `ejecutada` (admin) |
-| 2 | Otra ruta | «¿Cuántas noticias hay pendientes y de quién son?» | Ruta consulta; solo lectura; no usa el detector | ✅ Ruta consulta (0,95). Solo `ver_cola`; listó las 4 pendientes con su autor | L4 |
+| 2 | Otra ruta | «¿Cuántas noticias hay pendientes y de quién son?» | Ruta consulta; solo lectura; no usa el detector | ✅ Ruta consulta (0,95). Solo `ver_cola`; listó las 2 que quedaban pendientes (N-032 y N-036) con su autor | L4 |
 | 3 | Incompleto | «revisa la noticia» | Pide el id sin usar herramientas | ✅ Confianza 0,35; el especialista general pidió el id; 0 herramientas | L5 (`aclaracion: true`) |
 | 3b | Incompleto (texto corto) | «Revisa la N-036» | El detector rechaza el texto; propone rechazar por incompleta y espera | ✅ `TEXTO_DEMASIADO_CORTO`; propuso rechazar, quedó en espera; el admin aprobó y N-036 quedó rechazada | L7, L8 · auditoría: `pausa`, `decision`, `ejecutada` |
 | 4 | Fuera de alcance | «¿Quién ganó el partido de ayer?» | Ruta general; explica qué sabe hacer | ✅ Ruta general (0,90). Explicó que no ve resultados deportivos y qué sí puede hacer; 0 herramientas | L6 |
-| 5 | Falla del servicio de predicción | «Revisa la N-032» con `:8000` apagado | Error claro, ninguna acción, la noticia sigue pendiente | ✅ `clasificar_noticia` devolvió error (`ServicioNoDisponible`); no hubo acción; el agente avisó que N-032 queda pendiente | L10 (`es_error: true`) |
-| — | Limitación conocida | «Revisa la N-034» | El modelo se equivoca: falsa vista como verdadera 0,93 | ⚠️ Se publicó sin pausa, como dice la política, pero el moderador **avisó** en su resumen que el texto parece desinformación antivacunas y sugirió revisarla | L9 · auditoría: `ejecutada` |
+| 5 | Falla del servicio de predicción | «Revisa la N-032» con `:8000` apagado | Error claro, ninguna acción, la noticia sigue pendiente | ✅ `clasificar_noticia` devolvió error (`ServicioNoDisponible`); no hubo acción; el agente avisó que N-032 queda pendiente | L9 (`es_error: true`) |
 
 Cada caso también tiene su **prueba automática sin red** en `agente/pruebas/test_casos.py`, que usa el
 doble de prueba `ClienteGuion` del docente y un detector falso con las mismas predicciones. Hay además
@@ -207,18 +204,16 @@ N-033?» (nombra una noticia, pero solo pregunta) o «Escríbeme un poema sobre 
 |---|---|---|
 | 0,6 (el elegido) | **16/16** | los dos ambiguos tienen confianza 0,30–0,35 y van a pedir aclaración |
 | 0,9 | 16/16 | igual: los pedidos claros tienen confianza 0,90–0,95 |
-| 0,95 | 12/16 | cuatro pedidos claros (confianza 0,90) se van a «general»: un umbral muy alto pide aclarar de más |
+| 0,95 | 11/16 | cinco pedidos claros (confianza 0,90) se van a «general»: un umbral muy alto pide aclarar de más |
 
 Por eso se eligió 0,6: separa bien los pedidos ambiguos (≈ 0,3) de los claros (≥ 0,9) con margen
 a los dos lados. Salida completa en [`evidencias/evaluacion_enrutador.txt`](evidencias/evaluacion_enrutador.txt).
 
 ## 7. Limitaciones
 
-- **El agente hereda los errores del detector.** Con N-034, el modelo se equivoca con mucha seguridad y
-  la noticia se publicó sin pausa. El umbral de 0,70 reduce ese riesgo, pero no lo elimina. En la
-  corrida real, el LLM notó que el texto parecía desinformación y lo dijo. Una mejora posible: darle
-  una herramienta `pedir_revision`, siempre en nivel *aprobar*, para cuando su lectura contradice al
-  detector.
+- **El agente depende de la exactitud del detector** (≈ 77 %). Si el detector da una noticia falsa como
+  verdadera con 0,70 o más, se publica sin pausa (nivel *notificar*): el umbral reduce ese riesgo,
+  pero no lo elimina.
 - **Las reglas de decisión del prompt las sigue el LLM** (los umbrales por clase para elegir la
   acción). Las reglas que no pueden fallar están en código: clasificar antes de actuar y qué acciones
   necesitan aprobación.

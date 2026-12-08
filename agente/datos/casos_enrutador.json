@@ -1,10 +1,10 @@
 [
   {"mensaje": "Revisa la N-031", "esperada": "moderador"},
-  {"mensaje": "Clasifica la N-034 y decide qué hacer con ella", "esperada": "moderador"},
+  {"mensaje": "Clasifica la N-032 y decide qué hacer con ella", "esperada": "moderador"},
   {"mensaje": "Modera las noticias pendientes", "esperada": "moderador"},
   {"mensaje": "Publica la N-032 si el detector dice que es verdadera", "esperada": "moderador"},
   {"mensaje": "La N-036 parece incompleta, recházala", "esperada": "moderador"},
-  {"mensaje": "¿La N-035 es falsa? Revísala y actúa", "esperada": "moderador", "dificil": "empieza como pregunta, pero pide actuar"},
+  {"mensaje": "¿La N-033 es falsa? Revísala y actúa", "esperada": "moderador", "dificil": "empieza como pregunta, pero pide actuar"},
   {"mensaje": "¿Cuántas noticias hay pendientes?", "esperada": "consulta"},
   {"mensaje": "¿Qué noticias envió carlos_m?", "esperada": "consulta"},
   {"mensaje": "Muéstrame la cola completa", "esperada": "consulta"},

@@ -111,7 +111,7 @@ export default function Moderacion() {
             aria-label="Pedido para el agente"
             value={mensaje}
             onChange={(e) => setMensaje(e.target.value)}
-            placeholder={pendiente ? "Primero decide la acción pendiente" : "Por ejemplo: Revisa la N-035"}
+            placeholder={pendiente ? "Primero decide la acción pendiente" : "Por ejemplo: Revisa la N-032"}
             disabled={!!pendiente}
             maxLength={1000}
           />
