@@ -4,7 +4,7 @@
 **Estudiante:** Jairo Moises Vargas Figueroa
 **Repositorio:** [jairovargasfigueroa/detector-noticias-agente](https://github.com/jairovargasfigueroa/detector-noticias-agente)
 **Versión base:** tag `entrega-final` (commit `6a5c9f1`) del Detector de Noticias Falsas, proyecto grupal del primer parcial.
-**Patrones:** Router & Specialists + Human in the Loop (sobre Tool use).
+**Patrones:** Tool use (01) + Router y especialistas (07) + Human in the Loop (09), numerados como en el material del docente.
 
 ---
 
@@ -44,7 +44,7 @@ producción para cubrir los casos reproducibles que pide la consigna:
 ```mermaid
 flowchart TD
     A[Admin en la pestaña Moderación] -->|POST /agente/mensaje| V{Validar pedido<br/>vacío · largo · decisión pendiente}
-    V -->|inválido| X[422 / 409, se registra y no llega al LLM]
+    V -->|inválido| X([FIN: respuesta 422 / 409, se registra y no llega al LLM])
     V --> R[Enrutador<br/>modelo rápido · salida estructurada<br/>especialista + confianza + motivo]
     R -->|confianza menor a 0,6| G1[general: pide aclarar]
     R -->|general| G2[general: explica qué sabe hacer]
@@ -53,21 +53,30 @@ flowchart TD
     M --> P[clasificar_noticia]
     P -->|HTTP, espera máx. 10 s| D[(Detector /predict :8000)]
     D -->|no responde| E[error: no hay acción, la noticia queda pendiente]
-    M --> Q{Política de aprobación<br/>en código}
+    D -->|predicción| M
+    E -->|el error vuelve como observación| M
+    M -->|propone publicar / dudosa / rechazar| Q{Política de aprobación<br/>en código}
     Q -->|automático / notificar| H[se ejecuta y se registra en auditoría]
+    H -->|el resultado vuelve como observación| M
     Q -->|aprobar| S[Pausa: la conversación se guarda en disco]
     S --> T[Tarjeta: Aprobar · Corregir · Rechazar]
     T -->|POST /agente/decision| M
+    M -->|ya no pide herramientas| F([FIN: resumen al admin · terminado · línea en agente.jsonl])
+    C -->|responde| F
+    G1 -->|responde| F
+    G2 -->|responde| F
 
     classDef llm fill:#e8eefc,stroke:#2f5bd3
     classDef codigo fill:#e3f3ea,stroke:#1f7a4d
     classDef humano fill:#fbe9e7,stroke:#c2362f
+    classDef fin fill:#eeeeee,stroke:#333333,stroke-width:2px
     class R,M,C,G1,G2 llm
-    class V,Q,P,H,E,X codigo
+    class V,Q,P,H,E codigo
     class A,S,T humano
+    class F,X fin
 ```
 
-**Leyenda:** azul = decide un LLM · verde = código determinista · rojo = interviene la persona.
+**Leyenda:** azul = decide un LLM · verde = código determinista · rojo = interviene la persona · gris = fin del pedido. Todo camino termina en un FIN.
 
 **Cómo se cumple el requisito de decisión.** El LLM elige el siguiente paso según el pedido o el
 resultado de una herramienta:
@@ -82,11 +91,25 @@ resultado de una herramienta:
 
 | Patrón | Dónde interviene | Archivos |
 |---|---|---|
-| **Router & Specialists** | Al **entrar** cada pedido: una llamada barata decide qué especialista lo atiende. | `enrutador.py`, `especialista.py`, `mesa_moderacion.py` |
-| **Human in the Loop** | **Antes de cada acción** del moderador: la política decide si se ejecuta sola o espera al admin. | `politica_aprobacion.py`, `puerta_humana.py`, `punto_de_control.py`, `moderador.py` |
-| *Tool use* (base) | En todo el flujo: el detector, la cola y las acciones son herramientas. | `herramientas_moderacion.py`, `detector.py`, `portal.py` |
+| **Tool use (01)** | En todo el flujo: el detector, la cola y las acciones son herramientas que el modelo pide y el código ejecuta. | `herramientas_moderacion.py`, `detector.py`, `portal.py`, `moderador.py` |
+| **Router y especialistas (07)** | Al **entrar** cada pedido: una llamada barata decide qué especialista lo atiende. | `enrutador.py`, `especialista.py`, `mesa_moderacion.py` |
+| **Human in the Loop (09)** | **Antes de cada acción** del moderador: la política decide si se ejecuta sola o espera al admin. | `politica_aprobacion.py`, `puerta_humana.py`, `punto_de_control.py`, `moderador.py` |
 
-**¿Por qué Router & Specialists?** Al admin le llegan pedidos de tres tipos muy distintos:
+**¿Por qué Tool use?** El docente lo recomienda para datos actuales o privados, cálculos exactos y
+actuar sobre sistemas, y este caso tiene las tres cosas:
+
+- **Datos que el LLM no tiene:** la cola del portal y, sobre todo, la predicción del modelo propio del
+  primer parcial. El LLM no puede saber qué dice el detector sin llamar a `/predict`.
+- **Un resultado exacto, no una opinión:** la clase y la probabilidad salen del modelo real; el LLM no
+  las adivina (regla 2 del prompt).
+- **Actuar sobre un sistema:** publicar, marcar como dudosa y rechazar cambian el estado de la cola.
+
+El modelo nunca ejecuta nada: solo pide, por ejemplo, `clasificar_noticia(N-031)`, y el código hace la
+llamada HTTP, valida el id y devuelve el resultado o el error. Así se maneja el caso 5: si el detector
+no responde, el error vuelve al modelo como observación y no se toma ninguna acción. El riesgo que el
+docente marca para este patrón, «acciones irreversibles sin control», es el que cubre Human in the Loop.
+
+**¿Por qué Router y especialistas?** Al admin le llegan pedidos de tres tipos muy distintos:
 
 - **moderar**, que escribe en la cola;
 - **consultar**, que solo lee;
