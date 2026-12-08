@@ -161,6 +161,15 @@ input[type="file"] { font: inherit; color: var(--texto); }
 .aprobacion { border: 2px solid var(--falsa); border-radius: 12px; padding: 12px 16px; margin-top: 12px; }
 .aprobacion h3 { margin: 0 0 6px; font-size: 15px; color: var(--falsa); }
 .aprobacion p { margin: 0 0 6px; }
+.aprobacion .propuesta { font-size: 15px; }
+.aprobacion .pregunta { margin: 12px 0 4px; font-weight: 600; }
+.aprobacion .opcion { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.aprobacion .opcion small { color: var(--texto-suave); }
+button.secundario {
+  background: var(--superficie); color: var(--texto); border: 1px solid var(--borde);
+  border-radius: 8px; padding: 8px 14px; font: inherit; cursor: pointer;
+}
+button.secundario:disabled { opacity: 0.5; cursor: default; }
 input.entrada {
   flex: 1; min-width: 200px; padding: 8px 10px; border-radius: 8px;
   border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); font: inherit;

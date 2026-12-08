@@ -14,11 +14,14 @@ const EJEMPLOS = [
   "revisa la noticia",
   "¿Quién ganó el partido de ayer?",
 ];
+// Cada acción con las palabras que ve el admin y lo que significa para el público.
 const ACCIONES = {
-  publicar_noticia: "Publicar",
-  marcar_dudosa: "Marcar como dudosa",
-  rechazar_noticia: "Rechazar",
+  publicar_noticia: { verbo: "publicar", hacerlo: "publicarla", efecto: "se ve normal" },
+  marcar_dudosa: { verbo: "marcar como dudosa", hacerlo: "marcarla como dudosa", efecto: "se ve con una advertencia" },
+  rechazar_noticia: { verbo: "rechazar", hacerlo: "rechazarla", efecto: "no se publica" },
 };
+const verbo = (herramienta) => ACCIONES[herramienta]?.verbo ?? herramienta;
+const hacerlo = (herramienta) => ACCIONES[herramienta]?.hacerlo ?? herramienta;
 // Una conversación por pestaña abierta: el agente guarda su pausa con este id.
 const CONVERSACION = `web-${Date.now().toString(36)}`;
 
@@ -67,7 +70,10 @@ export default function Moderacion() {
   }
 
   function decidir(tipo, motivo, accion) {
-    const etiqueta = tipo === "editar" ? `Corregir: ${ACCIONES[accion]}` : tipo === "aprobar" ? "Aprobar" : "Rechazar";
+    const propuesta = pendiente?.pendiente?.herramienta;
+    const etiqueta = tipo === "aprobar" ? `Sí, ${hacerlo(propuesta)}`
+      : tipo === "editar" ? `En su lugar, ${hacerlo(accion)}`
+      : "No hacer nada, dejarla pendiente";
     ejecutar(`[${etiqueta}${motivo ? ` · ${motivo}` : ""}]`, () => decidirAgente(CONVERSACION, tipo, motivo, accion));
   }
 
@@ -104,7 +110,14 @@ export default function Moderacion() {
           {historial.map((h, i) => <Turno key={i} {...h} />)}
           {cargando && <p className="contador">El agente está trabajando…</p>}
         </div>
-        {pendiente && <Aprobacion atencion={pendiente} onDecidir={decidir} cargando={cargando} />}
+        {pendiente && (
+          <Aprobacion
+            atencion={pendiente}
+            noticia={cola.find((n) => n.id === pendiente.pendiente.entrada.id_noticia)}
+            onDecidir={decidir}
+            cargando={cargando}
+          />
+        )}
         <form className="fila" onSubmit={(e) => { e.preventDefault(); enviar(mensaje); }}>
           <input
             className="entrada"
@@ -193,37 +206,66 @@ function Turno({ admin, atencion }) {
   );
 }
 
-function Aprobacion({ atencion, onDecidir, cargando }) {
+// Human in the loop: el agente propone una acción y el admin la aprueba, la corrige
+// (elige otra acción) o la rechaza (no se hace nada). Por dentro se envía "aprobar",
+// "editar" o "rechazar" a /agente/decision; aquí cada opción dice qué le pasa a la noticia.
+function Aprobacion({ atencion, noticia, onDecidir, cargando }) {
   const { herramienta, entrada } = atencion.pendiente;
   const [motivo, setMotivo] = useState("");
   const otras = Object.keys(ACCIONES).filter((a) => a !== herramienta);
   // La corrección más común es la intermedia: advertir en vez de borrar o publicar.
   const [accion, setAccion] = useState(otras.includes("marcar_dudosa") ? "marcar_dudosa" : otras[0]);
+  const prediccion = noticia?.prediccion;
   return (
     <div className="aprobacion" role="region" aria-label="Aprobación del admin">
-      <h3>Se requiere tu aprobación</h3>
+      <h3>El agente necesita tu permiso</h3>
+      <p className="propuesta">
+        Propone <strong>{verbo(herramienta).toUpperCase()}</strong> la noticia <strong>{entrada.id_noticia}</strong>
+        {noticia ? <> · «{noticia.titulo}»</> : null}
+      </p>
       <p>
-        El agente quiere <strong>{ACCIONES[herramienta] ?? herramienta}</strong> la noticia{" "}
-        <strong>{entrada.id_noticia}</strong>{entrada.motivo ? ` · motivo: ${entrada.motivo}` : ""}
+        <small>
+          {prediccion && <>Detector: <strong>{prediccion.clase} {pct(prediccion.probabilidad)}</strong> · </>}
+          {noticia?.error_validacion && <>Detector: <strong>{noticia.error_validacion}</strong> · </>}
+          {entrada.motivo ? <>Motivo del agente: {entrada.motivo}</> : null}
+        </small>
       </p>
       <details>
-        <summary>Lo que vio el agente</summary>
+        <summary>Ver por qué lo propone</summary>
         {Object.entries(atencion.contexto).map(([k, v]) => (
           <p key={k}><small><strong>{k}</strong><br /><ConNegritas texto={v} /></small></p>
         ))}
       </details>
-      <div className="fila">
-        <input className="entrada" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo (opcional)" />
+
+      <p className="pregunta">¿Qué hago con la noticia?</p>
+      <div className="opcion">
+        <button className="primario" disabled={cargando} onClick={() => onDecidir("aprobar", motivo)}>
+          ✔ Sí, {hacerlo(herramienta)}
+        </button>
+        <small>Se hace lo que propone el agente: {ACCIONES[herramienta]?.efecto ?? "se ejecuta"}.</small>
+      </div>
+      <div className="opcion">
+        <span>En su lugar,</span>
+        <select value={accion} onChange={(e) => setAccion(e.target.value)} aria-label="Otra acción">
+          {otras.map((a) => <option key={a} value={a}>{hacerlo(a)} ({ACCIONES[a].efecto})</option>)}
+        </select>
+        <button className="secundario" disabled={cargando} onClick={() => onDecidir("editar", motivo, accion)}>
+          Hacer esto
+        </button>
+      </div>
+      <div className="opcion">
+        <button className="secundario" disabled={cargando} onClick={() => onDecidir("rechazar", motivo || "sin motivo")}>
+          ✖ No hacer nada
+        </button>
+        <small>La noticia queda pendiente y el agente no lo vuelve a intentar.</small>
       </div>
       <div className="fila">
-        <button className="primario" disabled={cargando} onClick={() => onDecidir("aprobar", motivo)}>Aprobar</button>
-        <select value={accion} onChange={(e) => setAccion(e.target.value)} aria-label="Acción corregida">
-          {otras.map((a) => <option key={a} value={a}>{ACCIONES[a]}</option>)}
-        </select>
-        <button className="ejemplo" disabled={cargando} onClick={() => onDecidir("editar", motivo, accion)}>Corregir</button>
-        <button className="ejemplo peligro" disabled={cargando} onClick={() => onDecidir("rechazar", motivo || "sin motivo")}>
-          Rechazar propuesta
-        </button>
+        <input
+          className="entrada"
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          placeholder="Tu motivo (opcional, queda en la auditoría)"
+        />
       </div>
     </div>
   );
