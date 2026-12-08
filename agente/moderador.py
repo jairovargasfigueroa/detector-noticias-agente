@@ -92,8 +92,7 @@ class AgenteModerador:
     # Entradas públicas
     # ------------------------------------------------------------------ #
     def atender(self, mensaje: str, indicacion: str | None = None) -> Resultado:
-        """Atiende un pedido nuevo del admin desde cero."""
-        self.traza.entrada(mensaje)
+        """Atiende un pedido nuevo del admin desde cero (la mesa ya mostró el pedido en la traza)."""
         self.mensajes = [{"role": "user", "content": mensaje}]
         self.contexto = {"Pedido del admin": mensaje}
         return self._bucle()

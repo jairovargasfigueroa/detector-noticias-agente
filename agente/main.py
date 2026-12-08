@@ -28,9 +28,11 @@ CONVERSACION = "consola"
 
 def mostrar(atencion: Atencion, consola: Console) -> None:
     """Resumen final: ruta, estado y lo que quedó registrado."""
-    ruta = atencion.ruta or {}
+    ruta = atencion.ruta
+    camino = (f"Ruta: {ruta['especialista']} (confianza {ruta['confianza']:.2f})" if ruta
+              else "Reanudación con la decisión del admin")
     consola.print(
-        f"[dim]Ruta: {ruta.get('especialista', '-')} (confianza {ruta.get('confianza', 0):.2f}) · "
+        f"[dim]{camino} · "
         f"estado: {atencion.estado} · {atencion.llamadas_llm} llamadas al LLM · "
         f"≈ ${atencion.costo_usd:.4f} USD · registro en agente/salidas/logs/agente.jsonl[/dim]"
     )
