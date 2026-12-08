@@ -195,6 +195,23 @@ pruebas de:
 
 En total son **43 pruebas del agente** y **106 con las del proyecto 1**, y todas pasan en la CI de GitHub.
 
+### Evaluación del enrutador
+
+Como en el ejemplo 07 del docente, el enrutador se mide **como un clasificador**:
+`python -m agente.evaluar_enrutador` pasa 16 pedidos etiquetados (`agente/datos/casos_enrutador.json`:
+6 de moderar, 5 de consulta, 3 fuera de alcance y 2 ambiguos que deben ir a pedir aclaración) y
+compara el destino efectivo con el esperado. Incluye casos difíciles, como «¿En qué estado quedó la
+N-033?» (nombra una noticia, pero solo pregunta) o «Escríbeme un poema sobre las vacunas».
+
+| Umbral | Exactitud | Qué pasa |
+|---|---|---|
+| 0,6 (el elegido) | **16/16** | los dos ambiguos tienen confianza 0,30–0,35 y van a pedir aclaración |
+| 0,9 | 16/16 | igual: los pedidos claros tienen confianza 0,90–0,95 |
+| 0,95 | 12/16 | cuatro pedidos claros (confianza 0,90) se van a «general»: un umbral muy alto pide aclarar de más |
+
+Por eso se eligió 0,6: separa bien los pedidos ambiguos (≈ 0,3) de los claros (≥ 0,9) con margen
+a los dos lados. Salida completa en [`evidencias/evaluacion_enrutador.txt`](evidencias/evaluacion_enrutador.txt).
+
 ## 7. Limitaciones
 
 - **El agente hereda los errores del detector.** Con N-034, el modelo se equivoca con mucha seguridad y

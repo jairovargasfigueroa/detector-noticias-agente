@@ -1,0 +1,18 @@
+[
+  {"mensaje": "Revisa la N-031", "esperada": "moderador"},
+  {"mensaje": "Clasifica la N-034 y decide qué hacer con ella", "esperada": "moderador"},
+  {"mensaje": "Modera las noticias pendientes", "esperada": "moderador"},
+  {"mensaje": "Publica la N-032 si el detector dice que es verdadera", "esperada": "moderador"},
+  {"mensaje": "La N-036 parece incompleta, recházala", "esperada": "moderador"},
+  {"mensaje": "¿La N-035 es falsa? Revísala y actúa", "esperada": "moderador", "dificil": "empieza como pregunta, pero pide actuar"},
+  {"mensaje": "¿Cuántas noticias hay pendientes?", "esperada": "consulta"},
+  {"mensaje": "¿Qué noticias envió carlos_m?", "esperada": "consulta"},
+  {"mensaje": "Muéstrame la cola completa", "esperada": "consulta"},
+  {"mensaje": "Lista las noticias rechazadas", "esperada": "consulta"},
+  {"mensaje": "¿En qué estado quedó la N-033?", "esperada": "consulta", "dificil": "nombra una noticia, pero solo pregunta"},
+  {"mensaje": "¿Quién ganó el partido de ayer?", "esperada": "general"},
+  {"mensaje": "Hola, ¿qué sabes hacer?", "esperada": "general"},
+  {"mensaje": "Escríbeme un poema sobre las vacunas", "esperada": "general", "dificil": "habla de vacunas, como varias noticias"},
+  {"mensaje": "revisa la noticia", "esperada": "general", "dificil": "no dice cuál: debe pedir aclaración"},
+  {"mensaje": "hazlo", "esperada": "general", "dificil": "sin contexto: debe pedir aclaración"}
+]

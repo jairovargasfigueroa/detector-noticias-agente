@@ -155,6 +155,14 @@ python -m agente.main --reanudar --decision aprobar        # otro proceso lo ret
 python -m agente.main --reiniciar                          # vuelve a la cola original
 ```
 
+Evaluar el enrutador como un clasificador (16 pedidos etiquetados en `datos/casos_enrutador.json`;
+solo llama al enrutador, ≈ 0,002 USD):
+
+```bash
+python -m agente.evaluar_enrutador                 # umbral de params.yaml (0,6)
+python -m agente.evaluar_enrutador --umbral 0.95   # para ver el efecto de un umbral exigente
+```
+
 Pruebas (sin red y sin llave):
 
 ```bash
@@ -177,6 +185,10 @@ Los cinco escenarios de la consigna están en `pruebas/test_casos.py`, con el do
 
 Además: tope de pasos, pedidos inválidos, decisión pendiente, reglas del portal, niveles de la
 política, el cliente HTTP de `/predict` (simulando `requests`) y la API con `TestClient`.
+
+El enrutador se mide aparte, como un clasificador (`evaluar_enrutador.py`, adaptado del ejemplo 07):
+**16/16** con umbral 0,6 y con 0,9; **12/16** con 0,95, porque los pedidos claros pero con confianza
+0,90 se van a «general». Detalle en `docs/evidencias/evaluacion_enrutador.txt`.
 
 ## Cómo sería en producción
 
