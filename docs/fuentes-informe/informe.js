@@ -84,11 +84,11 @@ const contenido = [
     children: [new ImageRun({
       type: "png",
       data: fs.readFileSync(rutaDiagrama),
-      transformation: { width: 600, height: 504 },
+      transformation: { width: 600, height: 573 },
       altText: { title: "Diagrama de flujo", description: "Flujo del agente moderador: validación, enrutador, especialistas, herramientas, política de aprobación y decisión del admin", name: "diagrama" },
     })],
   }),
-  p("El pedido se valida en código; el enrutador elige el especialista; el moderador pide herramientas y cada acción que propone pasa por la política. Si la política pide aprobación, la decisión del admin vuelve al moderador, que retoma la conversación donde quedó, incluso desde otro proceso. Cada resultado vuelve al moderador; cuando ya no pide herramientas, escribe el resumen y el pedido termina. Consulta y general responden y terminan."),
+  p("Todo camino termina en un FIN. Un pedido inválido se responde con 422 / 409 sin llegar al LLM. Si es válido, el enrutador elige el especialista: consulta y general responden y terminan. El moderador pide herramientas y cada acción que propone pasa por la política; el resultado (lo ejecutado, el error del detector o la decisión del admin) vuelve al moderador como observación. Cuando ya no pide herramientas, escribe el resumen y el pedido termina."),
 
   h1("4. Matriz de pruebas"),
   p("Corrida real del 2026-12-07 con el detector en `:8000` (Sonnet para el moderador, Haiku para el resto; ≈ 0,07 USD). **L** es la línea de `docs/evidencias/agente.jsonl`. La cola usa cuatro noticias reales del corpus: N-031, N-032, N-033 y N-036."),
